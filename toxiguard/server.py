@@ -46,7 +46,7 @@ class Hub:
         self.model = ThreatModel.load() if opts.use_model else None
         self.storage = Storage(opts.db_path)
         self.speed = opts.speed
-        self.paused = False
+        self.paused = True
         self.settings = {"autonomous": True, "auto_evacuate": True,
                          "ml_enabled": self.model is not None}
         self.clients: set[WebSocket] = set()
@@ -62,6 +62,7 @@ class Hub:
                               autonomous=self.settings["autonomous"],
                               auto_evacuate=self.settings["auto_evacuate"])
         self._frame = 0
+        self.paused = True
 
     def apply_settings(self) -> None:
         for n in self.sim.nodes:
@@ -94,14 +95,17 @@ class Hub:
     async def run(self) -> None:
         while True:
             steps = max(1, math.ceil(self.speed / MAX_FRAMES_PER_S))
-            if not self.paused:
+            if not self.paused and self.clients:
                 async with self.lock:
                     for _ in range(steps):
                         self.sim.step()
+                        if self.sim.t >= 600:
+                            self.paused = True
+                            break
                     self.storage.flush()
                 self._frame += 1
                 await self.broadcast(heatmap=self._frame % 2 == 0)
-            await asyncio.sleep(steps / self.speed if not self.paused else 0.2)
+            await asyncio.sleep(steps / self.speed if not self.paused and self.clients else 0.2)
 
 
 # ------------------------------------------------------------------ requests
@@ -164,7 +168,7 @@ def create_app(opts: Options | None = None) -> FastAPI:
 
     @app.get("/", include_in_schema=False)
     async def index():
-        return FileResponse(DASHBOARD / "index.html")
+        return FileResponse(DASHBOARD / "index.html", headers={"Cache-Control": "no-store"})
 
     app.mount("/static", StaticFiles(directory=DASHBOARD), name="static")
 
