@@ -6,3 +6,7 @@ data/
 # the model is retrained locally in ~20 s; pickles are tied to the scikit-learn version
 models/
 .DS_Store
+
+.env
+.env.*
+!.env.example
