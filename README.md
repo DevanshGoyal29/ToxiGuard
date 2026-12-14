@@ -2,6 +2,8 @@
 
 [![Python tests](https://github.com/DevanshGoyal29/ToxiGuard/actions/workflows/tests.yml/badge.svg)](https://github.com/DevanshGoyal29/ToxiGuard/actions/workflows/tests.yml)
 
+**Live demo:** [Open ToxiGuard](https://toxiguard-demo.onrender.com) (Render free hosting; initial load may be slow).
+
 **Stack:** Python · FastAPI · Random Forest · OpenAI API · Pydantic · SQLite · JavaScript · Pytest
 
 A simulated toxic-gas monitoring platform combining predictive machine learning with evidence-grounded generative AI for retrospective incident review. This is a research and portfolio prototype, not a validated life-safety system.
@@ -18,7 +20,7 @@ The LLM cannot change alarms, threat levels or evacuation decisions. It is optio
 
 ### Verified testing
 
-GitHub Actions run [#3](https://github.com/DevanshGoyal29/ToxiGuard/actions/runs/49400379945): **28 passed, 0 failed, 1 warning (5.05 seconds)** on Python 3.11. The four new cases cover evidence extraction, missing credentials, mocked provider success and rejection of invented evidence IDs. Live provider calls and public deployment have not been verified.
+GitHub Actions run [#3](https://github.com/DevanshGoyal29/ToxiGuard/actions/runs/49400379945): **28 passed, 0 failed, 1 warning (5.05 seconds)** on Python 3.11. The four new cases cover evidence extraction, missing credentials, mocked provider success and rejection of invented evidence IDs. The public Render demo has been reported working by the project owner. Live LLM provider calls have not been verified.
 
 ToxiGuard gives soldiers and responders a warning, and a countdown, before invisible gases
 (methane, carbon monoxide, ammonia) incapacitate them. This is a complete software version of
