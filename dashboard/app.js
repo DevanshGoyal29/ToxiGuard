@@ -64,7 +64,7 @@ function connect() {
     setTimeout(connect, 1500);
   };
   ws.onmessage = (ev) => {
-    acceptSnapshot(JSON.parse(ev.data));
+    try { acceptSnapshot(JSON.parse(ev.data)); } catch (e) { console.error(e); toast("Dashboard update failed: " + e.message); }
   };
 }
 function acceptSnapshot(snap) {
@@ -504,8 +504,8 @@ function renderTable() {
 function bind() {
   $("restart").addEventListener("click", async () => {
     const n = Math.max(1, Math.min(70, Number($("soldiers").value) || 8));
-    await api("/api/scenario", { name: $("scenario").value, soldiers: n });
-    delete $("scenario").dataset.dirty; S.selected = null; S.heat = null;
+    S.selected = null; S.heat = null; S.history = []; S.historyFor = null; S.alertSig = ""; S.leakSig = "";
+    if (await api("/api/scenario", { name: $("scenario").value, soldiers: n })) delete $("scenario").dataset.dirty;
   });
   $("scenario").addEventListener("change", () => ($("scenario").dataset.dirty = "1"));
   $("speed").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) api("/api/speed", { speed: Number(b.dataset.speed) }); });
@@ -578,3 +578,8 @@ function nearestMarker(px, py) {
 
 bind();
 connect();
+async function refreshState() {
+  try { const r = await fetch("/api/state", {cache:"no-store", signal:AbortSignal.timeout(8000)}); if (r.ok) acceptSnapshot(await r.json()); } catch (e) { console.warn("State refresh", e); }
+}
+refreshState();
+setInterval(() => { if (!S.ws || S.ws.readyState !== WebSocket.OPEN) refreshState(); }, 2000);
