@@ -15,6 +15,9 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from . import config as C
+from .incident_ai import evidence, generate_report
+import os
+import time
 from .model import ThreatModel
 from .sim import Simulation
 from .storage import Storage
@@ -164,6 +167,26 @@ def create_app(opts: Options | None = None) -> FastAPI:
         return FileResponse(DASHBOARD / "index.html")
 
     app.mount("/static", StaticFiles(directory=DASHBOARD), name="static")
+
+    report_lock = asyncio.Lock()
+    last_report = float("-inf")
+
+    @app.post("/api/incident-report")
+    async def incident_report():
+        nonlocal last_report
+        if not os.environ.get("OPENAI_API_KEY"):
+            raise HTTPException(503, "Incident AI is not configured")
+        if report_lock.locked() or time.monotonic() - last_report < 30:
+            raise HTTPException(429, "Wait 30 seconds between report requests")
+        async with report_lock:
+            last_report = time.monotonic()
+            h = hub()
+            async with h.lock:
+                data = evidence(h.snapshot(heatmap=False))
+            try:
+                return await generate_report(data)
+            except Exception:
+                raise HTTPException(502, "Incident report unavailable; simulator unaffected")
 
     @app.get("/api/state")
     async def state():
