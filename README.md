@@ -166,3 +166,11 @@ The software is split so that each simulated part can be replaced without touchi
 
 [legacy/RoboticNose/](legacy/RoboticNose/) holds the team's earlier Flask server and model, kept
 for reference only. See [legacy/README.md](legacy/README.md).
+
+## AI incident intelligence (optional)
+
+Generate a retrospective report from a bounded snapshot of simulated node readings and recent alerts. The OpenAI Chat Completions API returns JSON validated by Pydantic; findings must reference existing evidence IDs. Evidence references do not guarantee factual correctness. The report is read-only and never affects the simulation or safety logic.
+
+Set `OPENAI_API_KEY` in your local shell (never commit it). Optionally set `TOXIGUARD_LLM_MODEL` (default `gpt-4o-mini`). Start the application normally, then click **Generate report** in the AI incident review panel, or POST to `/api/incident-report`. Synthetic evidence is sent to the provider; do not use real personal or operational data. The endpoint is intended for local use only; add authentication and per-user quotas before public deployment. Requests are limited to one every 30 seconds per process. Missing credentials or provider failures do not affect the simulator.
+
+Run `python -m pytest` for tests. Live provider calls require your own API credentials and may incur charges.
