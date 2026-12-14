@@ -1,4 +1,24 @@
-# ToxiGuard: toxic-gas early-warning system (software edition)
+# ToxiGuard — AI/ML & Generative AI Incident Intelligence
+
+[![Python tests](https://github.com/DevanshGoyal29/ToxiGuard/actions/workflows/tests.yml/badge.svg)](https://github.com/DevanshGoyal29/ToxiGuard/actions/workflows/tests.yml)
+
+**Stack:** Python · FastAPI · Random Forest · OpenAI API · Pydantic · SQLite · JavaScript · Pytest
+
+A simulated toxic-gas monitoring platform combining predictive machine learning with evidence-grounded generative AI for retrospective incident review. This is a research and portfolio prototype, not a validated life-safety system.
+
+### Generative AI workflow
+
+1. Capture a bounded snapshot of simulated readings and recent alerts.
+2. Extract evidence records with stable IDs, excluding coordinates and simulator truth.
+3. Send the evidence and a constrained prompt to the OpenAI Chat Completions API asynchronously.
+4. Validate the JSON response with Pydantic and reject unknown evidence references.
+5. Display the report and source evidence in the dashboard for human review.
+
+The LLM cannot change alarms, threat levels or evacuation decisions. It is optional; the original simulator runs without an API key.
+
+### Verified testing
+
+GitHub Actions run [#3](https://github.com/DevanshGoyal29/ToxiGuard/actions/runs/49400379945): **28 passed, 0 failed, 1 warning (5.05 seconds)** on Python 3.11. The four new cases cover evidence extraction, missing credentials, mocked provider success and rejection of invented evidence IDs. Live provider calls and public deployment have not been verified.
 
 ToxiGuard gives soldiers and responders a warning, and a countdown, before invisible gases
 (methane, carbon monoxide, ammonia) incapacitate them. This is a complete software version of
@@ -29,7 +49,7 @@ python run.py --scenario bunker_co --soldiers 12 --speed 5
 python run.py --no-model           # rules only
 python run.py --host 0.0.0.0       # open the dashboard from other devices on your network
 python -m toxiguard.model --runs 300  # retrain the model and print its evaluation
-python -m pytest                   # 24 tests
+python -m pytest                   # 28 tests
 ```
 
 **Scenarios:**
@@ -171,6 +191,6 @@ for reference only. See [legacy/README.md](legacy/README.md).
 
 Generate a retrospective report from a bounded snapshot of simulated node readings and recent alerts. The OpenAI Chat Completions API returns JSON validated by Pydantic; findings must reference existing evidence IDs. Evidence references do not guarantee factual correctness. The report is read-only and never affects the simulation or safety logic.
 
-Set `OPENAI_API_KEY` in your local shell (never commit it). Optionally set `TOXIGUARD_LLM_MODEL` (default `gpt-4o-mini`). Start the application normally, then click **Generate report** in the AI incident review panel, or POST to `/api/incident-report`. Synthetic evidence is sent to the provider; do not use real personal or operational data. The endpoint is intended for local use only; add authentication and per-user quotas before public deployment. Requests are limited to one every 30 seconds per process. Missing credentials or provider failures do not affect the simulator.
+Set `OPENAI_API_KEY` in your local shell (never commit it). For macOS/Linux, run `export OPENAI_API_KEY='your-key'` before starting the server; in PowerShell use `$env:OPENAI_API_KEY='your-key'`. Use your own key locally; do not share it. Optionally set `TOXIGUARD_LLM_MODEL` (default `gpt-4o-mini`). Start the application normally, then click **Generate report** in the AI incident review panel, or POST to `/api/incident-report`. Synthetic evidence is sent to the provider; do not use real personal or operational data. The endpoint is intended for local use only; add authentication and per-user quotas before public deployment. Requests are limited to one every 30 seconds per process. Missing credentials or provider failures do not affect the simulator.
 
 Run `python -m pytest` for tests. Live provider calls require your own API credentials and may incur charges.
