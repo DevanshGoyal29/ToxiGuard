@@ -48,6 +48,8 @@ async function api(path, body) {
       body: JSON.stringify(body || {}) });
     const data = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(typeof data.detail === "string" ? data.detail : r.statusText);
+    const fresh = await fetch('/api/state', {cache:'no-store'});
+    if (fresh.ok) acceptSnapshot(await fresh.json());
     return data;
   } catch (e) { toast(`Request failed: ${e.message}`); return null; }
 }
@@ -62,12 +64,14 @@ function connect() {
     setTimeout(connect, 1500);
   };
   ws.onmessage = (ev) => {
-    const snap = JSON.parse(ev.data);
+    acceptSnapshot(JSON.parse(ev.data));
+  };
+}
+function acceptSnapshot(snap) {
     if (snap.heatmap) S.heat = snap.heatmap;
     if (S.snap && snap.scenario !== S.snap.scenario) S.selected = null;
     S.snap = snap;
     render();
-  };
 }
 
 // ------------------------------------------------------------------ render
@@ -89,7 +93,7 @@ function renderHeader(s) {
   }
   if (document.activeElement !== sel && !sel.dataset.dirty) sel.value = s.scenario;
   for (const b of $("speed").querySelectorAll("button")) b.classList.toggle("on", Number(b.dataset.speed) === s.speed);
-  setText($("pause"), s.paused ? "Resume" : "Pause");
+  setText($("pause"), s.paused ? (s.t === 0 ? "Start" : s.t >= 600 ? "Restart to run again" : "Resume") : "Pause");
 }
 
 function renderKpis(s) {
@@ -505,7 +509,7 @@ function bind() {
   });
   $("scenario").addEventListener("change", () => ($("scenario").dataset.dirty = "1"));
   $("speed").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) api("/api/speed", { speed: Number(b.dataset.speed) }); });
-  $("pause").addEventListener("click", () => api("/api/pause", { paused: !S.snap.paused }));
+  $("pause").addEventListener("click", () => { if (S.snap && S.snap.t < 600) api("/api/pause", { paused: !S.snap.paused }); });
   $("evac-all").addEventListener("click", () => api("/api/evacuate", { node_id: null }));
   $("clear-all").addEventListener("click", () => api("/api/all_clear", { node_id: null }));
   $("ack-all").addEventListener("click", () => api("/api/alerts/ack_all"));
